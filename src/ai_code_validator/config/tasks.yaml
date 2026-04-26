@@ -1,0 +1,82 @@
+tarefa_revisao:
+  description: >
+    Analise o Pull Request #{pr_number} do repositório {repo}.
+
+    Título: {pr_title}
+    Descrição do dev: {pr_description}
+
+    Diff do código:
+    {pr_diff}
+
+    Verifique:
+    1. A solução atende ao objetivo descrito?
+    2. Segue boas práticas C# (SOLID, nomenclatura, async/await correto)?
+    3. Está no padrão do projeto (baseado no diff)?
+    4. Os testes unitários cobrem os cenários relevantes?
+
+    Produza um relatório com seções: APROVADO/REPROVADO, OBSERVAÇÕES, SUGESTÕES.
+  expected_output: >
+    Relatório estruturado em markdown com as seções:
+    - Status: APROVADO ou NECESSITA MELHORIAS
+    - Observações: lista de pontos positivos
+    - Sugestões: lista numerada de melhorias com arquivo e linha indicados
+  agent: revisor_codigo
+
+tarefa_validacao:
+  description: >
+    Você recebeu o relatório de revisão do agente anterior (disponível no contexto).
+
+    Para cada sugestão listada, avalie:
+    - É aplicável sem quebrar a lógica existente?
+    - Contradiz outra sugestão da lista?
+    - É realmente necessária ou é preferência pessoal?
+
+    Produza a lista final consolidada de sugestões aprovadas e descartadas.
+  expected_output: >
+    Lista final em markdown com sugestões aprovadas, priorizadas por impacto
+    (ALTA / MÉDIA / BAIXA). Sugestões descartadas em seção separada com justificativa.
+  agent: validador_sugestoes
+  context:
+    - tarefa_revisao
+
+tarefa_melhoria:
+  description: >
+    Com base nas sugestões validadas pelo agente anterior (disponível no contexto),
+    aplique as melhorias nos arquivos do PR.
+
+    Diff original para referência:
+    {pr_diff}
+
+    Regras:
+    - Gere o código corrigido para cada arquivo alterado
+    - Mantenha o estilo e indentação existentes
+    - Não altere arquivos não mencionados nas sugestões
+    - Se uma sugestão não for aplicável com segurança, documente o motivo
+  expected_output: >
+    Para cada arquivo alterado: bloco de código completo corrigido em C#,
+    precedido pelo nome do arquivo. Ao final, lista de sugestões não aplicadas
+    e motivo.
+  agent: melhorador_codigo
+  context:
+    - tarefa_validacao
+
+tarefa_notificacao:
+  description: >
+    Com base nos resultados completos da revisão (disponíveis no contexto),
+    redija um comentário para postar no PR #{pr_number}.
+
+    Inclua:
+    - Resumo da análise (2-3 linhas)
+    - O que foi melhorado automaticamente (se houver)
+    - O que o dev precisa revisar/decidir
+    - Próximos passos claros
+
+    Tom: profissional, direto, sem jargão desnecessário.
+  expected_output: >
+    Comentário em markdown pronto para postar no GitHub.
+    Máximo 30 linhas. Sem saudações excessivas.
+  agent: notificador_pr
+  context:
+    - tarefa_revisao
+    - tarefa_validacao
+    - tarefa_melhoria
